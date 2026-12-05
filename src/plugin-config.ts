@@ -123,7 +123,6 @@ export interface CrxPluginConfig {
    * Longest wait for an asynchronous upload, in milliseconds. Defaults to
    * 300000.
    */
-  readonly pollTimeoutMs?: number;
 }
 
 /**
