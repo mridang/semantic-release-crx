@@ -138,6 +138,7 @@ export async function verifyConditions(
 export async function prepare(
   config: CrxPluginConfig,
   context: PrepareContext,
+  options?: { readonly force?: boolean },
 ): Promise<void> {
   const {
     asset,
