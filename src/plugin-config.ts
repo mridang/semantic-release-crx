@@ -12,6 +12,7 @@ const PUBLISH_TARGETS = [
   'draft',
   'local',
   'staged',
+  'scheduled',
 ] as const;
 
 /**
