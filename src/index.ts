@@ -197,7 +197,7 @@ export async function prepare(
   log(`Wrote zipped file with ${count} files to ${zipPath}`);
 }
 
-interface ReleaseLink {
+export interface ReleaseLink {
   readonly name: string;
   readonly url: string;
 }
