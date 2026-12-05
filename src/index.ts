@@ -285,7 +285,7 @@ function rethrowWithPendingHint(
 export async function publish(
   config: CrxPluginConfig,
   context: PublishContext,
-): Promise<ReleaseLink | undefined> {
+): Promise<ReleaseLink | string | undefined> {
   const { logger, branch, lastRelease, nextRelease, commits, cwd, env } =
     context;
   const {
