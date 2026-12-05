@@ -415,7 +415,7 @@ export async function publish(
  * @returns The release link, or undefined when nothing was done.
  * @throws If configuration, credentials or the store call fail.
  */
-export async function addChannel(
+async function addChannel(
   config: CrxPluginConfig,
   context: AddChannelContext,
   channel: string,
