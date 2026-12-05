@@ -8,7 +8,6 @@ import type { VerifyConditionsContext } from 'semantic-release';
 
 const PUBLISH_TARGETS = [
   'default',
-  'trustedTesters',
   'draft',
   'local',
   'staged',
