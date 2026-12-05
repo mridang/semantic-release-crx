@@ -460,4 +460,12 @@ export async function addChannel(
   };
 }
 
+/**
+ * The store listing URL of an extension.
+ * @param extensionId - Chrome Web Store item id.
+ */
+export function storeUrlOf(extensionId: string): string {
+  return `https://chromewebstore.google.com/detail/${extensionId}`;
+}
+
 export default { verifyConditions, prepare, publish, addChannel } as const;
