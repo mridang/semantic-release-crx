@@ -106,7 +106,7 @@ export interface CrxPluginConfig {
    * Fail the release when the store returns a warning that is not in
    * `ignoredWarnings`. Warnings are only logged by default.
    */
-  readonly failOnWarnings?: boolean;
+  readonly failOnWarnings?: boolean | 'ci';
 
   /**
    * Warning reasons that never fail the release. Defaults to
