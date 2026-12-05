@@ -82,7 +82,7 @@ export interface CrxPluginConfig {
   /**
    * Initial rollout percentage (0 to 100) for the published revision.
    */
-  readonly deployPercentage?: number;
+  readonly deployPercentage?: 1 | 5 | 10 | 25 | 50 | 100;
 
   /**
    * Cancel a submission that is still waiting for review before uploading, so
