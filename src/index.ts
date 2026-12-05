@@ -418,6 +418,7 @@ export async function publish(
 export async function addChannel(
   config: CrxPluginConfig,
   context: AddChannelContext,
+  channel: string,
 ): Promise<ReleaseLink | undefined> {
   const { logger, env } = context;
   if (
