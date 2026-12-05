@@ -272,7 +272,7 @@ function rethrowWithPendingHint(
 }
 
 /**
- * Semantic-release `publish` step. Uploads the zip built by `prepare`, waits
+ * Semantic-release `publish` step. Uploads the zip that `prepare` built, waits
  * for the store to finish processing it, and only then submits it. The
  * submission is never made unless the upload reported `SUCCEEDED`..
  * @param config - Plugin configuration from the semantic-release config.
