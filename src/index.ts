@@ -200,6 +200,7 @@ export async function prepare(
 export interface ReleaseLink {
   readonly name: string;
   readonly url: string;
+  readonly title?: string;
 }
 
 type Logger = PublishContext['logger'];
