@@ -6,27 +6,32 @@ import { isRecord } from './utils/object.js';
 import { isOneOf } from './utils/union.js';
 import type { VerifyConditionsContext } from 'semantic-release';
 
+/**
+ * The audience a submission is published to. `default` and `trustedTesters`
+ * are the original plugin's values; `staged` is new in the V2 API.
+ */
+export type PublishTarget =
+  'default' | 'trustedTesters' | 'draft' | 'local' | 'staged';
+
 const PUBLISH_TARGETS = [
   'default',
   'trustedTesters',
   'draft',
   'local',
   'staged',
-] as const;
-
-/**
- * The audience a submission is published to. `default` and `trustedTesters`
- * are the original plugin's values; `staged` is new in the V2 API.
- */
-export type PublishTarget = (typeof PUBLISH_TARGETS)[number];
-
-const PRERELEASE_MODES = ['convert', 'skip', 'reject'] as const;
+] as const satisfies readonly PublishTarget[];
 
 /**
  * What to do when the version being released is a semver pre-release such as
  * `1.2.3-beta.4`.
  */
-export type PrereleaseMode = (typeof PRERELEASE_MODES)[number];
+export type PrereleaseMode = 'convert' | 'skip' | 'reject';
+
+const PRERELEASE_MODES = [
+  'convert',
+  'skip',
+  'reject',
+] as const satisfies readonly PrereleaseMode[];
 
 export interface CrxPluginConfig {
   /**

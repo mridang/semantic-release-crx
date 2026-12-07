@@ -30,6 +30,15 @@ export type {
   PrereleaseMode,
   PublishTarget,
 } from './plugin-config.js';
+export type {
+  AddChannelContext,
+  AnalyzeCommitsContext,
+  BaseContext,
+  PrepareContext,
+  PublishContext,
+  VerifyConditionsContext,
+  VerifyReleaseContext,
+} from 'semantic-release';
 
 /**
  * The errors inside whatever was thrown: the members of an aggregate error,
@@ -55,30 +64,30 @@ function errorsFrom(error: unknown): readonly Error[] {
  * Nothing is skipped silently: with `target: 'local'` the store is not
  * contacted at all, and with `prerelease: 'skip'` on a pre-release branch the
  * store is not needed either..
- * @param config - Plugin configuration from the semantic-release config.
+ * @param pluginConfig - Plugin configuration from the semantic-release configuration.
  * @param context - Semantic-release context.
  * @throws An aggregate error listing every problem that was found.
  */
 export async function verifyConditions(
-  config: CrxPluginConfig,
+  pluginConfig: CrxPluginConfig,
   context: VerifyConditionsContext,
 ): Promise<void> {
   const { logger, branch, env } = context;
-  if (config.target === 'local') {
+  if (pluginConfig.target === 'local') {
     logger.log(
       'Target option is set to "local". Skipping verification of Chrome store credentials.',
     );
     return;
   }
   const onPrereleaseBranch = Boolean(branch.prerelease);
-  if (onPrereleaseBranch && config.prerelease === 'skip') {
+  if (onPrereleaseBranch && pluginConfig.prerelease === 'skip') {
     logger.log(
       'Pre-releases are skipped (prerelease: "skip"). Skipping verification of Chrome store credentials.',
     );
     return;
   }
-  const extension = resolveExtensionId(config, context);
-  const publisher = resolvePublisherId(config, context);
+  const extension = resolveExtensionId(pluginConfig, context);
+  const publisher = resolvePublisherId(pluginConfig, context);
   const found = await resolveCredentials(env)
     .then((credentials) => ({ credentials, errors: [] }))
     .catch((error: unknown) => ({
@@ -87,9 +96,9 @@ export async function verifyConditions(
     }));
   const { credentials, errors } = found;
   const problems = [
-    ...validateConfig(config, false),
+    ...validateConfig(pluginConfig, false),
     ...errorsOf(extension, publisher),
-    ...(onPrereleaseBranch && config.prerelease === 'reject'
+    ...(onPrereleaseBranch && pluginConfig.prerelease === 'reject'
       ? [
           new SemanticReleaseError(
             `The branch "${branch.name}" is a pre-release branch and the prerelease option is "reject". Use "convert" or "skip", or release from a stable branch.`,
@@ -110,8 +119,8 @@ export async function verifyConditions(
     publisherId: publisher.id,
     extensionId: extension.id,
     credentials,
-    pollIntervalMs: config.pollIntervalMs,
-    pollTimeoutMs: config.pollTimeoutMs,
+    pollIntervalMs: pluginConfig.pollIntervalMs,
+    pollTimeoutMs: pluginConfig.pollTimeoutMs,
     log: logger.log.bind(logger),
   });
   const status = await client.fetchStatus();
@@ -131,12 +140,12 @@ export async function verifyConditions(
  * that `@semantic-release/github` can attach it to the release. Comments in
  * the manifest are preserved, and pre-releases are converted to a four part
  * Chrome version with the full semver in `version_name`..
- * @param config - Plugin configuration from the semantic-release config.
+ * @param pluginConfig - Plugin configuration from the semantic-release configuration.
  * @param context - Semantic-release context.
  * @throws If configuration or the build output is wrong.
  */
 export async function prepare(
-  config: CrxPluginConfig,
+  pluginConfig: CrxPluginConfig,
   context: PrepareContext,
 ): Promise<void> {
   const {
@@ -144,8 +153,8 @@ export async function prepare(
     additionalManifests,
     prerelease,
     distFolder: distributionFolderSetting,
-  } = config;
-  const problems = validateConfig(config, true);
+  } = pluginConfig;
+  const problems = validateConfig(pluginConfig, true);
   if (problems.length > 0 || !asset) {
     throw new AggregateError(
       problems,
@@ -169,7 +178,10 @@ export async function prepare(
   }
   const cwd = context.cwd ?? process.cwd();
   const distributionFolder = distributionFolderSetting ?? DEFAULT_DIST_FOLDER;
-  const manifests = [manifestPathOf(config), ...(additionalManifests ?? [])];
+  const manifests = [
+    manifestPathOf(pluginConfig),
+    ...(additionalManifests ?? []),
+  ];
   const log = (message: string): void => context.logger.log(message);
   const extension = Extension.at(
     path.resolve(cwd, distributionFolder),
@@ -196,7 +208,7 @@ export async function prepare(
   log(`Wrote zipped file with ${count} files to ${zipPath}`);
 }
 
-interface ReleaseLink {
+export interface ReleaseLink {
   readonly name: string;
   readonly url: string;
 }
@@ -209,20 +221,20 @@ type Logger = PublishContext['logger'];
  * because the store may refuse a new upload or submission. Without the option
  * a failed status check is only logged, so the default flow never depends on
  * it.
- * @param config - Plugin configuration.
+ * @param pluginConfig - Plugin configuration.
  * @param client - Store client.
  * @param logger - Step logger.
  * @returns True when a pending submission was found and left in place.
  */
 async function handlePendingSubmission(
-  config: CrxPluginConfig,
+  pluginConfig: CrxPluginConfig,
   client: WebStoreClient,
   logger: Logger,
 ): Promise<boolean> {
   const pending = await client
     .hasPendingSubmission()
     .catch((error: unknown) => {
-      if (config.cancelPendingSubmission) {
+      if (pluginConfig.cancelPendingSubmission) {
         throw error;
       }
       logger.warn(
@@ -233,7 +245,7 @@ async function handlePendingSubmission(
   if (!pending) {
     return false;
   }
-  if (!config.cancelPendingSubmission) {
+  if (!pluginConfig.cancelPendingSubmission) {
     logger.warn(
       'A previous submission is still pending review, so the store may refuse this release. Set cancelPendingSubmission to true to cancel it first.',
     );
@@ -248,18 +260,18 @@ async function handlePendingSubmission(
  * Point at `cancelPendingSubmission` when a refusal may be caused by a
  * pending submission that was left in place.
  * @param error - The error raised by the store call.
- * @param config - Plugin configuration.
+ * @param pluginConfig - Plugin configuration.
  * @param pending - Whether a pending submission was left in place.
  * @throws The original error, or a copy whose message carries the hint.
  */
 function rethrowWithPendingHint(
   error: unknown,
-  config: CrxPluginConfig,
+  pluginConfig: CrxPluginConfig,
   pending: boolean,
 ): never {
   if (
     !pending ||
-    config.cancelPendingSubmission ||
+    pluginConfig.cancelPendingSubmission ||
     !(error instanceof Error) ||
     error instanceof AggregateError
   ) {
@@ -275,14 +287,14 @@ function rethrowWithPendingHint(
  * Semantic-release `publish` step. Uploads the zip built by `prepare`, waits
  * for the store to finish processing it, and only then submits it. The
  * submission is never made unless the upload reported `SUCCEEDED`..
- * @param config - Plugin configuration from the semantic-release config.
+ * @param pluginConfig - Plugin configuration from the semantic-release configuration.
  * @param context - Semantic-release context.
  * @returns The release link semantic-release shows in its comments, or
  * undefined when nothing was published.
  * @throws If configuration, credentials, the upload or the submission fail.
  */
 export async function publish(
-  config: CrxPluginConfig,
+  pluginConfig: CrxPluginConfig,
   context: PublishContext,
 ): Promise<ReleaseLink | undefined> {
   const { logger, branch, lastRelease, nextRelease, commits, cwd, env } =
@@ -297,7 +309,7 @@ export async function publish(
     prerelease,
     skipReview,
     target,
-  } = config;
+  } = pluginConfig;
   if (target === 'local') {
     logger.log('Target option is set to "local", skipping the publish step.');
     return undefined;
@@ -310,10 +322,10 @@ export async function publish(
     );
     return undefined;
   }
-  const extension = resolveExtensionId(config, context);
-  const publisher = resolvePublisherId(config, context);
+  const extension = resolveExtensionId(pluginConfig, context);
+  const publisher = resolvePublisherId(pluginConfig, context);
   const problems = [
-    ...validateConfig(config, true),
+    ...validateConfig(pluginConfig, true),
     ...errorsOf(extension, publisher),
   ];
   if (problems.length > 0 || !asset || !extension.ok || !publisher.ok) {
@@ -354,11 +366,13 @@ export async function publish(
     pollTimeoutMs,
     log: logger.log.bind(logger),
   });
-  const pending = await handlePendingSubmission(config, client, logger);
+  const pending = await handlePendingSubmission(pluginConfig, client, logger);
   logger.log('Uploading zip file to the Chrome Web Store...');
   const uploaded = await client
     .upload(zip)
-    .catch((error: unknown) => rethrowWithPendingHint(error, config, pending));
+    .catch((error: unknown) =>
+      rethrowWithPendingHint(error, pluginConfig, pending),
+    );
   logger.log(
     `Successfully uploaded extension to the Chrome Web Store${
       uploaded.crxVersion ? ` (version ${uploaded.crxVersion})` : ''
@@ -395,7 +409,9 @@ export async function publish(
         failOnWarnings: Boolean(failOnWarnings),
       },
     )
-    .catch((error: unknown) => rethrowWithPendingHint(error, config, pending));
+    .catch((error: unknown) =>
+      rethrowWithPendingHint(error, pluginConfig, pending),
+    );
   logger.log(
     `Successfully published extension to the Chrome Web Store (state ${state})`,
   );
@@ -409,26 +425,26 @@ export async function publish(
  * review. The store refuses a value that is not larger than the current target
  * and items with 10,000 or fewer seven-day active users; the refusal is
  * reported as is. Without the option the step does nothing..
- * @param config - Plugin configuration from the semantic-release config.
+ * @param pluginConfig - Plugin configuration from the semantic-release configuration.
  * @param context - Semantic-release context.
  * @returns The release link, or undefined when nothing was done.
  * @throws If configuration, credentials or the store call fail.
  */
 export async function addChannel(
-  config: CrxPluginConfig,
+  pluginConfig: CrxPluginConfig,
   context: AddChannelContext,
 ): Promise<ReleaseLink | undefined> {
   const { logger, env } = context;
   if (
-    config.promoteDeployPercentage === undefined ||
-    config.target === 'local'
+    pluginConfig.promoteDeployPercentage === undefined ||
+    pluginConfig.target === 'local'
   ) {
     return undefined;
   }
-  const extension = resolveExtensionId(config, context);
-  const publisher = resolvePublisherId(config, context);
+  const extension = resolveExtensionId(pluginConfig, context);
+  const publisher = resolvePublisherId(pluginConfig, context);
   const problems = [
-    ...validateConfig(config, false),
+    ...validateConfig(pluginConfig, false),
     ...errorsOf(extension, publisher),
   ];
   if (problems.length > 0 || !extension.ok || !publisher.ok) {
@@ -443,16 +459,18 @@ export async function addChannel(
     publisherId: publisher.id,
     extensionId,
     credentials,
-    pollIntervalMs: config.pollIntervalMs,
-    pollTimeoutMs: config.pollTimeoutMs,
+    pollIntervalMs: pluginConfig.pollIntervalMs,
+    pollTimeoutMs: pluginConfig.pollTimeoutMs,
     log: logger.log.bind(logger),
   });
   logger.log(
-    `Raising the published rollout to ${config.promoteDeployPercentage}%...`,
+    `Raising the published rollout to ${pluginConfig.promoteDeployPercentage}%...`,
   );
-  await client.setPublishedDeployPercentage(config.promoteDeployPercentage);
+  await client.setPublishedDeployPercentage(
+    pluginConfig.promoteDeployPercentage,
+  );
   logger.log(
-    `Published rollout is now targeting ${config.promoteDeployPercentage}%`,
+    `Published rollout is now targeting ${pluginConfig.promoteDeployPercentage}%`,
   );
   return {
     name: 'Chrome Web Store',

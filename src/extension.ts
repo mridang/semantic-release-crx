@@ -147,7 +147,7 @@ export class Extension {
    * @returns The number of files archived.
    * @throws If the folder is missing or empty, or contains a broken symlink or a
    * symlink to a folder (symlinks to files are followed).
-   * @rejects A SemanticReleaseError when the folder is missing, empty, or holds a
+   * @throws A SemanticReleaseError when the folder is missing, empty, or holds a
    * broken symlink or a symlink to a folder.
    * @example
    * const count = await Extension.at('dist', ['dist/manifest.json']).zip(
