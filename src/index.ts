@@ -208,7 +208,7 @@ export async function prepare(
   log(`Wrote zipped file with ${count} files to ${zipPath}`);
 }
 
-export interface ReleaseLink {
+export interface ReleaseInfo {
   readonly name: string;
   readonly url: string;
 }
@@ -296,7 +296,7 @@ function rethrowWithPendingHint(
 export async function publish(
   pluginConfig: CrxPluginConfig,
   context: PublishContext,
-): Promise<ReleaseLink | undefined> {
+): Promise<ReleaseInfo | undefined> {
   const { logger, branch, lastRelease, nextRelease, commits, cwd, env } =
     context;
   const {
@@ -378,7 +378,7 @@ export async function publish(
       uploaded.crxVersion ? ` (version ${uploaded.crxVersion})` : ''
     }`,
   );
-  const link: ReleaseLink = {
+  const link: ReleaseInfo = {
     name: 'Chrome Web Store',
     url: `https://chromewebstore.google.com/detail/${extensionId}`,
   };
@@ -433,7 +433,7 @@ export async function publish(
 export async function addChannel(
   pluginConfig: CrxPluginConfig,
   context: AddChannelContext,
-): Promise<ReleaseLink | undefined> {
+): Promise<ReleaseInfo | undefined> {
   const { logger, env } = context;
   if (
     pluginConfig.promoteDeployPercentage === undefined ||
